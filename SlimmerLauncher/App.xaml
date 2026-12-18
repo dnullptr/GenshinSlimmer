@@ -1,0 +1,20 @@
+<Application
+    x:Class="SlimmerLauncher.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="AccentBlue">#388BFD</Color>
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#161B22"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#30363D"/>
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#8B949E"/>
+            <SolidColorBrush x:Key="SuccessGreenBrush" Color="#3FB950"/>
+            <SolidColorBrush x:Key="WarningAmberBrush" Color="#E3B341"/>
+            <SolidColorBrush x:Key="DangerRedBrush" Color="#FF7B72"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

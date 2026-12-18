@@ -1,0 +1,8 @@
+GenshinSlimmer_iOS.ps1
+genshin_slimmer_ios.py
+__pycache__/genshin_slimmer_ios.cpython-311.pyc
+path.ini
+SlimmerLauncher/bin/
+SlimmerLauncher/obj/
+SlimmerLauncher/publish/
+releases/

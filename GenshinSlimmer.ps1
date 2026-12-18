@@ -1,4 +1,4 @@
-﻿<#
+<#
     GenshinSlimmer v14
     - Stubs cutscene videos and audio cache to 0KB to save 30-40+ GB of disk space.
     - Manifest Synchronization Engine: Directly synchronizes Genshin's internal

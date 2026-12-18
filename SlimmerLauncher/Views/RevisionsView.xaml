@@ -1,0 +1,93 @@
+<UserControl
+    x:Class="SlimmerLauncher.Views.RevisionsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="14">
+
+            <!-- LOCAL REVISION STATE -->
+            <Border Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="20,16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="LOCAL IN-GAME REVISION STATUS" FontSize="11.5" FontWeight="Bold" Foreground="#8B949E"/>
+                    <TextBlock x:Name="LblVersionString" Text="OSRELWin7.x.0_R..._S..._D..." FontSize="18" FontWeight="Bold" Foreground="#E3B341"/>
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <StackPanel>
+                                <TextBlock Text="[R] res_revision" FontSize="11" Foreground="#8B949E"/>
+                                <TextBlock x:Name="LblLocalR" Text="--" FontSize="16" FontWeight="Bold" Foreground="#E3B341"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <StackPanel>
+                                <TextBlock Text="res_revision_eternal (PR #20)" FontSize="11" Foreground="#8B949E"/>
+                                <TextBlock x:Name="LblLocalEternal" Text="--" FontSize="16" FontWeight="Bold" Foreground="#3FB950"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <StackPanel>
+                                <TextBlock Text="[S] silence_revision" FontSize="11" Foreground="#8B949E"/>
+                                <TextBlock x:Name="LblLocalS" Text="--" FontSize="16" FontWeight="Bold" Foreground="#58A6FF"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <StackPanel>
+                                <TextBlock Text="[D] data_revision" FontSize="11" Foreground="#8B949E"/>
+                                <TextBlock x:Name="LblLocalD" Text="--" FontSize="16" FontWeight="Bold" Foreground="#D2A8FF"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- LIVE SERVER DISPATCH AUTO-FETCH -->
+            <Border Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="20,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="LIVE SERVER REVISION AUTO-FETCH (ANTI-SILENT-UPDATE)" FontSize="11.5" FontWeight="Bold" Foreground="#3FB950"/>
+                    <TextBlock Text="Queries HoYoverse query_cur_region directly BEFORE you launch the game (or reads info.txt fallback). Syncing R + res_revision_eternal and deleting stuck .tmp / *versions_remote* files prevents 45GB door redownloads."
+                               FontSize="12.5" Foreground="#8B949E" TextWrapping="Wrap"/>
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtCustomSeed" Grid.Column="0" Header="Optional Custom DispatchSeed (16-hex)"
+                                 PlaceholderText="Auto (or Collapse Metadata)"/>
+                        <Button x:Name="BtnQueryServer" Grid.Column="1" Content="Query Live Server" VerticalAlignment="Bottom" Click="BtnQueryServer_Click"/>
+                        <Button x:Name="BtnAutoFetchSync" Grid.Column="2" Content="Auto-Fetch R &amp; Full Sync"
+                                Style="{StaticResource AccentButtonStyle}" Background="#238636" BorderBrush="#2EA043"
+                                VerticalAlignment="Bottom" Click="BtnAutoFetchSync_Click"/>
+                    </Grid>
+
+                    <Border Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="LblServerSource" Text="Live Server Result: Not queried yet." FontSize="12.5" FontWeight="SemiBold" Foreground="#C9D1D9"/>
+                            <TextBlock x:Name="LblServerNumbers" Text="Server R: --  |  Server S: --  |  Server D: --" FontSize="12.5" Foreground="#8B949E"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- MANUAL R OVERRIDE & CLEANUP -->
+            <Border Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="20,16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="MANUAL RESOURCE REVISION (R) &amp; DOWNLOAD QUEUE CLEANUP" FontSize="11.5" FontWeight="Bold" Foreground="#8B949E"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="TxtManualR" Width="180" PlaceholderText="e.g. 49411577"/>
+                        <Button Content="Apply R + Eternal &amp; Sync Manifest" Click="BtnManualApply_Click"/>
+                        <Button Content="Clean Stuck .tmp &amp; *versions_remote*" Click="BtnCleanTmp_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

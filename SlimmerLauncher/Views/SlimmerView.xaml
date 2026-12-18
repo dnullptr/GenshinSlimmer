@@ -1,0 +1,145 @@
+<UserControl
+    x:Class="SlimmerLauncher.Views.SlimmerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:SlimmerLauncher.Models">
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- SUMMARY STATS -->
+        <Grid Grid.Row="0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="ACTIVE STUBBABLE DATA" FontSize="10.5" FontWeight="Bold" Foreground="#8B949E"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                        <TextBlock x:Name="LblTotalActive" Text="0 MB" FontSize="20" FontWeight="Bold" Foreground="#58A6FF"/>
+                        <TextBlock x:Name="LblSelectedSize" Text="(0 MB selected)" FontSize="12.5" Foreground="#3FB950" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+                    </StackPanel>
+                    <TextBlock x:Name="LblFilesSummary" Text="0 active / 0 stubbed" FontSize="11.5" Foreground="#8B949E"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="MANIFEST SYNC (IN-GAME)" FontSize="10.5" FontWeight="Bold" Foreground="#8B949E"/>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                        <TextBlock x:Name="LblManifestSynced" Text="0 synced" FontSize="20" FontWeight="Bold" Foreground="#3FB950"/>
+                        <TextBlock Text="in res_versions_persist" FontSize="12" Foreground="#8B949E" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+                    </StackPanel>
+                    <TextBlock Text="Validates 0KB stubs during in-game checks" FontSize="11.5" Foreground="#8B949E"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="LAUNCHER PKG_VERSION SYNC" FontSize="10.5" FontWeight="Bold" Foreground="#8B949E"/>
+                    <TextBlock x:Name="LblPkgStatus" Text="0 entries patched" FontSize="18" FontWeight="Bold" Foreground="#D2A8FF" Margin="0,4,0,0"/>
+                    <TextBlock Text="Optional HoYoPlay local manifest sync" FontSize="11.5" Foreground="#8B949E"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- PRESETS BAR -->
+        <Border Grid.Row="1" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="12,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Safe Presets (Keeps 7.3 AQ):" FontWeight="SemiBold" Foreground="#C9D1D9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button Content="Up to 7.2 + Boy (Play Lumine)" Background="#122D42" BorderBrush="#1F6FEB" Click="BtnPresetBoy_Click"/>
+                <Button Content="Up to 7.2 + Girl (Play Aether)" Background="#2E1836" BorderBrush="#8957E5" Click="BtnPresetGirl_Click"/>
+                <Button Content="Up to 7.2 (No Gender)" Click="BtnPresetNoGender_Click"/>
+                <Button Content="Select All (+7.3)" Click="BtnSelectAll_Click"/>
+                <Button Content="Clear" Click="BtnClear_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- CATEGORY LIST -->
+        <Border Grid.Row="2" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="8">
+            <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="12,4,22,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="260"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="130"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Use" FontSize="11" FontWeight="Bold" Foreground="#8B949E"/>
+                    <TextBlock Grid.Column="1" Text="Region / Category" FontSize="11" FontWeight="Bold" Foreground="#8B949E"/>
+                    <TextBlock Grid.Column="2" Text="Included Assets" FontSize="11" FontWeight="Bold" Foreground="#8B949E"/>
+                    <TextBlock Grid.Column="3" Text="Files" FontSize="11" FontWeight="Bold" Foreground="#8B949E" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="4" Text="Status / Size" FontSize="11" FontWeight="Bold" Foreground="#8B949E" HorizontalAlignment="Right"/>
+                </Grid>
+
+                <ListView x:Name="CategoryList" Grid.Row="1" SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,2"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:RegionCategoryRow">
+                            <Border Background="{x:Bind RowBgBrush}" BorderBrush="{x:Bind RowBorderBrush}"
+                                    BorderThickness="1" CornerRadius="6" Padding="10,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40"/>
+                                        <ColumnDefinition Width="260"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="130"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Grid.Column="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Click="RowCheck_Click"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" FontSize="13" FontWeight="SemiBold" Foreground="{x:Bind NameBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Subtitle}" FontSize="12" Foreground="{x:Bind SubtitleBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="3" Text="{x:Bind FilesLabel, Mode=OneWay}" FontSize="12" Foreground="#C9D1D9" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="4" Background="{x:Bind BadgeBrush, Mode=OneWay}" CornerRadius="4" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind SizeText, Mode=OneWay}" FontSize="11.5" FontWeight="Bold" Foreground="{x:Bind StatusBrush, Mode=OneWay}"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!-- ACTION BAR -->
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.5*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.15*"/>
+                <ColumnDefinition Width="1.15*"/>
+                <ColumnDefinition Width="0.9*"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="BtnStubSelected" Grid.Column="0" Content="Stub Selected &amp; Sync Manifest"
+                    HorizontalAlignment="Stretch" Background="#238636" BorderBrush="#2EA043" Foreground="#FFFFFF"
+                    FontWeight="Bold" Padding="12,10" Click="BtnStubSelected_Click"/>
+            <Button x:Name="BtnSyncManifest" Grid.Column="1" Content="[M] Sync Manifests"
+                    HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Padding="10,10" Click="BtnSyncManifest_Click"/>
+            <Button x:Name="BtnSyncPkg" Grid.Column="2" Content="[P] pkg_version..."
+                    HorizontalAlignment="Stretch" Background="#3B234A" BorderBrush="#8957E5" Padding="10,10" Click="BtnSyncPkg_Click"/>
+            <Button x:Name="BtnUnlock" Grid.Column="3" Content="[U] Unlock / Restore..."
+                    HorizontalAlignment="Stretch" Background="#4A3619" BorderBrush="#D29922" Padding="10,10" Click="BtnUnlock_Click"/>
+            <Button x:Name="BtnCompress" Grid.Column="4" Content="[C] LZX Compress"
+                    HorizontalAlignment="Stretch" Padding="10,10" Click="BtnCompress_Click"/>
+        </Grid>
+    </Grid>
+</UserControl>
