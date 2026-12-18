@@ -19,7 +19,7 @@
 ### Download & Version
 
 - **Recommended:** **SlimmerLauncher v1.0** *(Standalone C# WinUI 3 `.exe` powered by **GenshinSlimmer v15 Engine**)* — download `SlimmerLauncher-v1.0-win-x64.zip` from [GitHub Releases](https://github.com/dnullptr/GenshinSlimmer/releases), extract anywhere, and run `SlimmerLauncher.exe` (no PowerShell scripts or copying into the game folder required).
-- **Legacy PowerShell editions:** `GenshinSlimmer_GUI.ps1` / `GenshinSlimmer.ps1` (**v14**).
+- **Legacy CLI edition:** `GenshinSlimmer.ps1` (**v14**).
 
 ---
 
