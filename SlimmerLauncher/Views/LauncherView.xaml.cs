@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -17,7 +18,9 @@ public sealed partial class LauncherView : UserControl
     private SophonBranchDescriptor? _preBranch;
     private UpdatePlan? _currentPlan;
     private CancellationTokenSource? _updateCts;
+    private readonly DispatcherTimer _processPollTimer;
     private bool _isInitializing = true;
+    private bool _isLaunching;
 
     public LauncherView()
     {
@@ -26,6 +29,11 @@ public sealed partial class LauncherView : UserControl
         CmbGenderMode.SelectedIndex = (int)gMode;
         ChkSkipMissingUgc.IsChecked = skipUgc;
         _isInitializing = false;
+
+        _processPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _processPollTimer.Tick += (_, _) => RefreshLaunchButtonState();
+        Loaded += (_, _) => { RefreshLaunchButtonState(); _processPollTimer.Start(); };
+        Unloaded += (_, _) => _processPollTimer.Stop();
     }
 
     public async void BindInstall(GameInstallStatus install)
@@ -36,14 +44,14 @@ public sealed partial class LauncherView : UserControl
             LblInstallSummary.Text = "Game installation not found. Use Browse... above to locate your 'Genshin Impact game' directory.";
             LblInstalledVer.Text = "Installed: --";
             LblAudioPacks.Text = "Audio: --";
-            BtnLaunchGame.IsEnabled = false;
+            RefreshLaunchButtonState();
             BtnOpenFolder.IsEnabled = false;
             BtnCheckUpdate.IsEnabled = false;
             BtnStartUpdate.IsEnabled = false;
             return;
         }
 
-        BtnLaunchGame.IsEnabled = File.Exists(Path.Combine(install.GamePath, "GenshinImpact.exe"));
+        RefreshLaunchButtonState();
         BtnOpenFolder.IsEnabled = true;
         BtnCheckUpdate.IsEnabled = true;
 
@@ -235,7 +243,7 @@ public sealed partial class LauncherView : UserControl
             _updateCts = null;
             BtnCancelUpdate.IsEnabled = false;
             BtnCheckUpdate.IsEnabled = true;
-            BtnLaunchGame.IsEnabled = _install.IsValid && File.Exists(Path.Combine(_install.GamePath, "GenshinImpact.exe"));
+            RefreshLaunchButtonState();
         }
     }
 
@@ -245,23 +253,188 @@ public sealed partial class LauncherView : UserControl
         BtnCancelUpdate.IsEnabled = false;
     }
 
-    private void BtnLaunchGame_Click(object sender, RoutedEventArgs e)
+    private static bool IsGameRunning()
     {
-        if (!_install.IsValid) return;
+        foreach (var procName in new[] { "GenshinImpact", "YuanShen" })
+        {
+            Process[] procs = [];
+            try
+            {
+                procs = Process.GetProcessesByName(procName);
+                foreach (var p in procs)
+                {
+                    try
+                    {
+                        if (!p.HasExited) return true;
+                    }
+                    catch { return true; }
+                }
+            }
+            catch { }
+            finally
+            {
+                foreach (var p in procs)
+                {
+                    try { p.Dispose(); } catch { }
+                }
+            }
+        }
+        return false;
+    }
+
+    private void RefreshLaunchButtonState()
+    {
+        bool exeExists = _install.IsValid && File.Exists(Path.Combine(_install.GamePath, "GenshinImpact.exe"));
+        bool gameRunning = IsGameRunning();
+
+        if (_isLaunching)
+        {
+            BtnLaunchGame.IsEnabled = false;
+            BtnLaunchGame.Content = "Launching...";
+        }
+        else if (_updateCts != null)
+        {
+            BtnLaunchGame.IsEnabled = false;
+            BtnLaunchGame.Content = "Updating...";
+        }
+        else if (gameRunning)
+        {
+            BtnLaunchGame.IsEnabled = false;
+            BtnLaunchGame.Content = "Game Running";
+        }
+        else
+        {
+            BtnLaunchGame.IsEnabled = exeExists;
+            BtnLaunchGame.Content = "Launch Game";
+        }
+    }
+
+    private async void BtnLaunchGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_install.IsValid || _isLaunching || _updateCts != null) return;
         string exe = Path.Combine(_install.GamePath, "GenshinImpact.exe");
         if (!File.Exists(exe)) return;
+
+        if (IsGameRunning())
+        {
+            RefreshLaunchButtonState();
+            App.Logger.Info("Launch blocked: Genshin Impact is already running.");
+            await new ContentDialog
+            {
+                Title = "Game Already Running",
+                Content = "Genshin Impact is already running on this PC.",
+                CloseButtonText = "OK",
+                XamlRoot = this.XamlRoot
+            }.ShowAsync();
+            return;
+        }
+
+        _isLaunching = true;
+        RefreshLaunchButtonState();
+        PnlLaunchAnim.Visibility = Visibility.Visible;
+        ProgLaunchAnim.Value = 0;
+        LblLaunchAnimPct.Text = "0%";
+        LblLaunchAnimText.Text = "Preparing Genshin Impact launch...";
+
         try
         {
+            const int totalSteps = 50; // ~2.5 seconds total launch animation
+            for (int step = 1; step <= totalSteps; step++)
+            {
+                await Task.Delay(50);
+                double pct = step * (100.0 / totalSteps);
+                ProgLaunchAnim.Value = pct;
+                LblLaunchAnimPct.Text = $"{(int)pct}%";
+
+                if (step == 18) LblLaunchAnimText.Text = "Syncing Persistent environment & stubs...";
+                else if (step == 38) LblLaunchAnimText.Text = "Starting GenshinImpact.exe...";
+            }
+
+            if (IsGameRunning())
+            {
+                App.Logger.Info("Launch skipped: Genshin Impact was started externally during countdown.");
+                return;
+            }
+
             Process.Start(new ProcessStartInfo(exe)
             {
                 WorkingDirectory = _install.GamePath,
                 UseShellExecute = true
             });
             App.Logger.Info($"Launched {exe}");
+            await Task.Delay(350);
         }
         catch (Exception ex)
         {
             App.Logger.Info($"Failed to launch game: {ex.Message}");
+            await new ContentDialog
+            {
+                Title = "Launch Failed",
+                Content = ex.Message,
+                CloseButtonText = "OK",
+                XamlRoot = this.XamlRoot
+            }.ShowAsync();
+        }
+        finally
+        {
+            PnlLaunchAnim.Visibility = Visibility.Collapsed;
+            ProgLaunchAnim.Value = 0;
+            _isLaunching = false;
+            RefreshLaunchButtonState();
+        }
+    }
+
+    private async void BtnCreateShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? launcherExe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(launcherExe) || !File.Exists(launcherExe))
+                throw new FileNotFoundException("Could not locate SlimmerLauncher executable path.");
+
+            string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            string shortcutPath = Path.Combine(desktopDir, "SlimmerLauncher.lnk");
+            string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+            if (!File.Exists(iconPath)) iconPath = $"{launcherExe},0";
+
+            Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) throw new InvalidOperationException("Windows Script Host COM is unavailable.");
+
+            object shell = Activator.CreateInstance(shellType)!;
+            try
+            {
+                object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [shortcutPath])!;
+                Type scType = shortcut.GetType();
+                scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, [launcherExe]);
+                scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, [Path.GetDirectoryName(launcherExe) ?? AppContext.BaseDirectory]);
+                scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, [iconPath]);
+                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, ["SlimmerLauncher v1.1 (GenshinSlimmer v15 Engine)"]);
+                scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+            }
+            finally
+            {
+                try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+
+            App.Logger.Info($"Created Desktop shortcut: {shortcutPath}");
+            await new ContentDialog
+            {
+                Title = "Desktop Shortcut Created",
+                Content = $"Shortcut created at:\n{shortcutPath}",
+                CloseButtonText = "Awesome!",
+                XamlRoot = this.XamlRoot
+            }.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Info($"Failed to create Desktop shortcut: {ex.Message}");
+            await new ContentDialog
+            {
+                Title = "Shortcut Failed",
+                Content = ex.Message,
+                CloseButtonText = "OK",
+                XamlRoot = this.XamlRoot
+            }.ShowAsync();
         }
     }
 

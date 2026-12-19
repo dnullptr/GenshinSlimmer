@@ -16,14 +16,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-    <!-- Release Versioning: Launcher v1.0 powered by GenshinSlimmer v15 Engine -->
+    <!-- Release Versioning: Launcher v1.1 powered by GenshinSlimmer v15 Engine -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>SlimmerLauncher (GenshinSlimmer v15 Engine)</Product>
     <Authors>dnullptr</Authors>
-    <Description>Lightweight Delta Updater and Cutscene/Asset Optimizer for Genshin Impact. Launcher v1.0 featuring the GenshinSlimmer v15 Core.</Description>
+    <Description>Lightweight Delta Updater and Cutscene/Asset Optimizer for Genshin Impact. Launcher v1.1 featuring the GenshinSlimmer v15 Core.</Description>
   </PropertyGroup>
 
   <ItemGroup>

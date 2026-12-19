@@ -9,17 +9,21 @@
             <!-- HERO LAUNCH CARD -->
             <Border Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="18,16">
                 <Grid ColumnSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="#0D1117" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="6" VerticalAlignment="Center">
+                    <Border Grid.Row="0" Grid.Column="0" Background="#0D1117" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="6" VerticalAlignment="Center">
                         <Image Source="ms-appx:///Assets/logo.png" Height="106" Stretch="Uniform"/>
                     </Border>
 
-                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Text="Genshin Impact" FontSize="24" FontWeight="Bold" Foreground="#F0F6FC"/>
                             <Border Background="#1F2937" BorderBrush="#388BFD" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
@@ -45,11 +49,25 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button x:Name="BtnOpenFolder" Content="Open Folder" Padding="14,10" Click="BtnOpenFolder_Click"/>
+                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="8" VerticalAlignment="Center">
                         <Button x:Name="BtnLaunchGame" Content="Launch Game" Style="{StaticResource AccentButtonStyle}"
                                 Background="#238636" BorderBrush="#2EA043" Foreground="#FFFFFF"
-                                FontSize="15" FontWeight="Bold" Padding="24,12" Click="BtnLaunchGame_Click"/>
+                                FontSize="15" FontWeight="Bold" Padding="24,12" HorizontalAlignment="Stretch"
+                                Click="BtnLaunchGame_Click"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="BtnOpenFolder" Content="Open Folder" Padding="12,8" Click="BtnOpenFolder_Click"/>
+                            <Button x:Name="BtnCreateShortcut" Content="Desktop Shortcut" Padding="12,8" Click="BtnCreateShortcut_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- LAUNCH ANIMATION PROGRESS BAR -->
+                    <StackPanel x:Name="PnlLaunchAnim" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                                Visibility="Collapsed" Spacing="6" Margin="0,14,0,0">
+                        <Grid>
+                            <TextBlock x:Name="LblLaunchAnimText" Text="Preparing Genshin Impact launch..." FontSize="12.5" FontWeight="SemiBold" Foreground="#3FB950"/>
+                            <TextBlock x:Name="LblLaunchAnimPct" Text="0%" FontSize="12" FontWeight="SemiBold" Foreground="#79C0FF" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <ProgressBar x:Name="ProgLaunchAnim" Minimum="0" Maximum="100" Value="0" Height="7" Foreground="#3FB950"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -152,7 +170,7 @@
             <!-- QUICK WORKFLOW TIPS CARD -->
             <Border Background="#12171E" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="16,12">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="How SlimmerLauncher v1.0 (GenshinSlimmer v15) Protects Your Disk Space:" FontSize="12.5" FontWeight="SemiBold" Foreground="#F0F6FC"/>
+                    <TextBlock Text="How SlimmerLauncher v1.1 (GenshinSlimmer v15) Protects Your Disk Space:" FontSize="12.5" FontWeight="SemiBold" Foreground="#F0F6FC"/>
                     <TextBlock Text="• Replaces HoYoPlay during minor &amp; major updates: patches 7.x -> 7.y directly using HoYoverse's official Sophon diff API + HDiffPatch, keeping every 0KB stub intact."
                                FontSize="12" Foreground="#8B949E" TextWrapping="Wrap"/>
                     <TextBlock Text="• Updates config.ini cleanly so even HoYoPlay will show 'Start Game' afterwards. Remember: avoid clicking HoYoPlay's 'Repair' button!"

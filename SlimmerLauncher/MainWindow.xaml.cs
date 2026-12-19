@@ -49,7 +49,7 @@ public sealed partial class MainWindow : Window
         CurrentGamePath = detected ?? "";
         TxtGamePath.Text = CurrentGamePath;
 
-        App.Logger.Info("SlimmerLauncher v1.0 (GenshinSlimmer v15 Engine) initialized.");
+        App.Logger.Info("SlimmerLauncher v1.1 (GenshinSlimmer v15 Engine) initialized.");
         if (!string.IsNullOrEmpty(CurrentGamePath))
         {
             App.Logger.Info($"Auto-detected Genshin Impact directory: {CurrentGamePath}");
