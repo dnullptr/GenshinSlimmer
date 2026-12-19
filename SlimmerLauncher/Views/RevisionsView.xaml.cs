@@ -67,6 +67,8 @@ public sealed partial class RevisionsView : UserControl
             {
                 LblServerSource.Text = live.ErrorMessage;
                 LblServerSource.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 123, 114));
+                LblServerNumbers.Text = $"Local R: {_install.LocalResRevision}  |  Live R: unavailable (seed rejected) — use custom seed, cache_versions_*, or Manual R";
+                App.Logger.Info($"Live Dispatch failed: {live.ErrorMessage}");
                 return null;
             }
         }
@@ -88,7 +90,7 @@ public sealed partial class RevisionsView : UserControl
             await new ContentDialog
             {
                 Title = "Auto-Fetch Failed",
-                Content = "Could not retrieve live revision automatically. Check connection or enter an R-number manually below.",
+                Content = live?.ErrorMessage ?? "Could not retrieve live revision automatically. Check connection or enter an R-number manually below.",
                 CloseButtonText = "OK",
                 XamlRoot = this.XamlRoot
             }.ShowAsync();

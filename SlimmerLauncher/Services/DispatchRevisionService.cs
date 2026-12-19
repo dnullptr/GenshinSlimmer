@@ -21,14 +21,8 @@ public static class DispatchRevisionService
 
     private static readonly Dictionary<string, string> KnownSeeds = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["7.3.0"] = "018bc9560abc707f",
         ["7.2.0"] = "018bc9560abc707f",
         ["7.0.0"] = "d9f572e5464f160f"
-    };
-
-    private static readonly Dictionary<string, (string R, string S, string D, string A)> KnownLiveBaseline = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["OSRELWin7.3.0"] = ("50044743", "49994050", "49996788", "49816948")
     };
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -57,7 +51,10 @@ public static class DispatchRevisionService
             var dynSeed = await TryFetchCollapseProtoDispatchKeyAsync(ct);
             if (!string.IsNullOrEmpty(dynSeed) && !seeds.Contains(dynSeed, StringComparer.OrdinalIgnoreCase))
             {
-                seeds.Insert(0, dynSeed);
+                if (!string.IsNullOrWhiteSpace(overrideSeed) && seeds.Count > 0)
+                    seeds.Insert(1, dynSeed);
+                else
+                    seeds.Insert(0, dynSeed);
             }
         }
         catch { }
@@ -138,80 +135,85 @@ public static class DispatchRevisionService
             }
         }
 
-        // Secondary fallback: Local Genshin client telemetry log (info.txt) + cache_versions_<R> + known version baseline
+        // Secondary fallback: ONLY report success from local artifacts when cache_versions_<R> or info.txt
+        // contains a revision strictly newer than the currently synced local res_revision.
         try
         {
-            string? infoR = null, infoD = null, infoS = null, infoA = null;
+            ulong currentLocalR = ulong.TryParse(status.LocalResRevision, out ulong parsedLocal) ? parsedLocal : 0;
+            string key = $"{channel}{scriptVer}";
+
+            ulong infoR = 0;
+            string? infoD = null, infoS = null, infoA = null;
             var infoTxt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 "AppData", "LocalLow", "miHoYo", "Genshin Impact", "info.txt");
             if (File.Exists(infoTxt))
             {
                 var line = File.ReadLines(infoTxt).FirstOrDefault() ?? "";
                 var m = Regex.Match(line, @"([A-Z]+Win[0-9.]+)_\d+_(\d+)_(\d+)_(\d+)_(\d+)");
-                if (m.Success && string.Equals(m.Groups[1].Value, $"{channel}{scriptVer}", StringComparison.OrdinalIgnoreCase))
+                if (m.Success && string.Equals(m.Groups[1].Value, key, StringComparison.OrdinalIgnoreCase))
                 {
-                    infoR = m.Groups[2].Value;
+                    ulong.TryParse(m.Groups[2].Value, out infoR);
                     infoD = m.Groups[3].Value;
                     infoS = m.Groups[4].Value;
                     infoA = m.Groups[5].Value;
                 }
             }
 
-            // Check Persistent\cache_versions_<digits> in case the client already saw a higher server R than info.txt logged
+            // Check Persistent\cache_versions_<digits> written when client sees a newer hotfix manifest
+            ulong cacheR = 0;
             string persistDir = Path.Combine(gamePath, @"GenshinImpact_Data\Persistent");
             if (Directory.Exists(persistDir))
             {
                 foreach (var f in Directory.EnumerateFiles(persistDir, "cache_versions_*", SearchOption.TopDirectoryOnly))
                 {
                     var mCache = Regex.Match(Path.GetFileName(f), @"^cache_versions_(\d+)$");
-                    if (mCache.Success && ulong.TryParse(mCache.Groups[1].Value, out ulong cacheR))
+                    if (mCache.Success && ulong.TryParse(mCache.Groups[1].Value, out ulong parsedCacheR) && parsedCacheR > cacheR)
                     {
-                        if (!ulong.TryParse(infoR, out ulong curR) || cacheR > curR)
-                            infoR = mCache.Groups[1].Value;
+                        cacheR = parsedCacheR;
                     }
                 }
             }
 
-            string key = $"{channel}{scriptVer}";
-            if (KnownLiveBaseline.TryGetValue(key, out var baseline))
-            {
-                bool infoIsOlderThanBaseline = !ulong.TryParse(infoR, out ulong parsedInfoR) ||
-                    (ulong.TryParse(baseline.R, out ulong parsedBaseR) && parsedInfoR < parsedBaseR);
-                if (infoIsOlderThanBaseline)
-                {
-                    return new LiveRevisionResult
-                    {
-                        Success = true,
-                        Source = "Verified Baseline + Local Fallback (7.3.0 Live)",
-                        Version = key,
-                        ResRevision = baseline.R,
-                        SilenceRevision = baseline.S,
-                        DataRevision = baseline.D,
-                        AudioRevision = baseline.A
-                    };
-                }
-            }
-
-            if (!string.IsNullOrEmpty(infoR))
+            if (cacheR > currentLocalR && cacheR > infoR)
             {
                 return new LiveRevisionResult
                 {
                     Success = true,
-                    Source = "Local Client Log (info.txt)",
+                    Source = "Local Client Recovery (cache_versions)",
                     Version = key,
-                    ResRevision = infoR,
+                    ResRevision = cacheR.ToString(),
+                    DataRevision = "",
+                    SilenceRevision = "",
+                    AudioRevision = cacheR.ToString()
+                };
+            }
+
+            if (infoR > currentLocalR)
+            {
+                return new LiveRevisionResult
+                {
+                    Success = true,
+                    Source = "Local Client Recovery (info.txt)",
+                    Version = key,
+                    ResRevision = infoR.ToString(),
                     DataRevision = infoD ?? "",
                     SilenceRevision = infoS ?? "",
-                    AudioRevision = infoA ?? infoR
+                    AudioRevision = infoA ?? infoR.ToString()
                 };
             }
         }
         catch { }
 
+        string seedHint = string.IsNullOrWhiteSpace(overrideSeed)
+            ? $"Dispatch server rejected seed for {channel}{scriptVer} (Collapse metadata does not have a valid {scriptVer} ProtoDispatchKey yet). Launch to download prompt -> Stop Download -> close game -> Auto-Fetch (reads cache_versions_*) or enter R manually."
+            : $"Custom DispatchSeed '{overrideSeed.Trim()}' was rejected by {channel}{scriptVer} dispatch server.";
+
         return new LiveRevisionResult
         {
             Success = false,
-            ErrorMessage = $"Dispatch server rejected seed for {channel}{scriptVer} (new game version PDK may not be published yet, or offline)."
+            Source = "Live Dispatch Unavailable",
+            Version = $"{channel}{scriptVer}",
+            ErrorMessage = seedHint
         };
     }
 
@@ -329,15 +331,19 @@ public static class DispatchRevisionService
         WriteRev("audio_revision", resolvedAudio);
         WriteRev("PatchDone", resolvedAudio);
 
-        // Restore silence_revision & data_revision if missing (the game wipes them during an aborted download)
+        // Restore silence_revision & data_revision only when provided or missing (do not overwrite existing higher revisions with base StreamingAssets)
+        string persistSilPath = Path.Combine(persistentDir, "silence_revision");
         string? resolvedSil = !string.IsNullOrWhiteSpace(silenceRev) && Regex.IsMatch(silenceRev, @"^\d+$")
             ? silenceRev
-            : (File.Exists(Path.Combine(abDir, "silence_revision")) ? File.ReadAllText(Path.Combine(abDir, "silence_revision")).Trim() : null);
+            : (!File.Exists(persistSilPath) && File.Exists(Path.Combine(abDir, "silence_revision"))
+                ? File.ReadAllText(Path.Combine(abDir, "silence_revision")).Trim() : null);
         if (!string.IsNullOrEmpty(resolvedSil)) WriteRev("silence_revision", resolvedSil);
 
+        string persistDatPath = Path.Combine(persistentDir, "data_revision");
         string? resolvedDat = !string.IsNullOrWhiteSpace(dataRev) && Regex.IsMatch(dataRev, @"^\d+$")
             ? dataRev
-            : (File.Exists(Path.Combine(abDir, "data_revision")) ? File.ReadAllText(Path.Combine(abDir, "data_revision")).Trim() : null);
+            : (!File.Exists(persistDatPath) && File.Exists(Path.Combine(abDir, "data_revision"))
+                ? File.ReadAllText(Path.Combine(abDir, "data_revision")).Trim() : null);
         if (!string.IsNullOrEmpty(resolvedDat)) WriteRev("data_revision", resolvedDat);
 
         // Keep base_res_version_hash, DownloadPref ("0": 1 + incrementVerify), and HKCU ResourceRevision in sync

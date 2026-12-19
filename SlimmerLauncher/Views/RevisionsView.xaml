@@ -51,7 +51,7 @@
             <Border Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="10" Padding="20,16">
                 <StackPanel Spacing="12">
                     <TextBlock Text="LIVE SERVER REVISION AUTO-FETCH (ANTI-SILENT-UPDATE)" FontSize="11.5" FontWeight="Bold" Foreground="#3FB950"/>
-                    <TextBlock Text="Queries HoYoverse query_cur_region directly BEFORE you launch the game (or reads info.txt fallback). Syncing R + res_revision_eternal and deleting stuck .tmp / *versions_remote* files prevents 45GB door redownloads."
+                    <TextBlock Text="Queries HoYoverse query_cur_region directly BEFORE you launch the game (or recovers newer cache_versions_* / info.txt). Syncing R + res_revision_eternal and deleting stuck .tmp / *versions_remote* files prevents 45GB door redownloads."
                                FontSize="12.5" Foreground="#8B949E" TextWrapping="Wrap"/>
 
                     <Grid ColumnSpacing="8">
@@ -70,8 +70,8 @@
 
                     <Border Background="#0D1117" BorderBrush="#21262D" BorderThickness="1" CornerRadius="8" Padding="14,10">
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="LblServerSource" Text="Live Server Result: Not queried yet." FontSize="12.5" FontWeight="SemiBold" Foreground="#C9D1D9"/>
-                            <TextBlock x:Name="LblServerNumbers" Text="Server R: --  |  Server S: --  |  Server D: --" FontSize="12.5" Foreground="#8B949E"/>
+                            <TextBlock x:Name="LblServerSource" Text="Live Server Result: Not queried yet." FontSize="12.5" FontWeight="SemiBold" Foreground="#C9D1D9" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="LblServerNumbers" Text="Server R: --  |  Server S: --  |  Server D: --" FontSize="12.5" Foreground="#8B949E" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
